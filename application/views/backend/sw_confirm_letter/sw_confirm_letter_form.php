@@ -250,9 +250,33 @@
 
 <?php $this->load->view('template/footer'); ?>
 <?php $this->load->view('template/script'); ?>
+<!-- Masukkan CDN CKEditor 5 Build Classic -->
+<script src="https://cdn.ckeditor.com/ckeditor5/41.2.0/classic/ckeditor.js"></script>
 
 <script>
     $(document).ready(function() {
+
+        $('#sidebarToggle').trigger('click');
+
+
+        const editorInstances = {};
+
+        function initCKEditor(elementId) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                ClassicEditor
+                    .create(element, {
+                        toolbar: ['bold', 'italic', 'bulletedList', 'numberedList', 'undo', 'redo']
+                    })
+                    .then(editor => {
+                        editorInstances[elementId] = editor;
+                    })
+                    .catch(error => {
+                        console.error(error);
+                    });
+            }
+        }
+
         var id = $('#id').val();
 
         // ========== GENERATE LETTER NUMBER ==========
@@ -380,7 +404,8 @@
                                         <input type="text" class="form-control form-control-sm package-name" name="package_name[${itemCount}]" id="package_name_${itemCount}" placeholder="Package name" value="${item.package_name || ''}" ${readonlyAttr} style="background-color: ${bgColor};">
                                     </td>
                                     <td>    
-                                        <input type="text" class="form-control form-control-sm item-name" name="item_name[${itemCount}]" id="item_name_${itemCount}" placeholder="Item name" value="${item.item_name}">
+                                        <!-- Ganti input menjadi textarea dengan isi nilai item.item_name -->
+                                        <textarea class="form-control form-control-sm item-name" name="item_name[${itemCount}]" id="item_name_${itemCount}" placeholder="Item name">${item.item_name || ''}</textarea>
                                     </td>
                                     <td>
                                         <input type="text" class="form-control form-control-sm unit-price" name="unit_price[${itemCount}]" id="unit_price_${itemCount}" placeholder="0" value="${formatCurrency(item.unit_price)}">
@@ -401,6 +426,9 @@
                                 </tr>
                             `;
                             $('#items-container').append(row);
+
+                            // Inisialisasi CKEditor untuk item yang dimuat
+                            initCKEditor(`item_name_${itemCount}`);
                         });
                         
                         // Calculate total amount after loading items
@@ -441,6 +469,75 @@
 
         // Add Item Button Click
         $(document).on('click', '#btn-add-item', function() {
+            let isValid = true;
+            let firstEmptyInput = null;
+
+            // 1. Cek semua input, select, dan textarea di dalam #items-container
+            $('#items-container tr').find('input, select, textarea').each(function() {
+                const $el =$(this);
+
+                // Abaikan elemen yang readonly, disabled, atau bertipe hidden/button
+                if ($el.is('[readonly]') || $el.is('[disabled]') || $el.is(':hidden') || $el.is('button')) {
+                    return true; // continue loop
+                }
+
+                let val = $el.val();
+
+                // 2. Khusus elemen dengan class 'item-name' (CKEditor 4/5)
+                if ($el.hasClass('item-name')) {
+                    const id = $el.attr('id');
+                    
+                    // Cek jika menggunakan CKEditor 4
+                    if (typeof CKEDITOR !== 'undefined' && CKEDITOR.instances[id]) {
+                        val = CKEDITOR.instances[id].getData();
+                    } 
+                    // Cek jika menggunakan CKEditor 5 (jika disimpan di object editorInstances)
+                    else if (typeof editorInstances !== 'undefined' && editorInstances[id]) {
+                        val = editorInstances[id].getData();
+                    }
+
+                    // Bersihkan tag HTML & spasi kosong untuk validasi isi teks murni
+                    val = val ? val.replace(/<[^>]*>/g, '').trim() : '';
+                } else if (typeof val === 'string') {
+                    val = val.trim();
+                }
+
+                // 3. Jika nilai kosong, hentikan iterasi dan tandai invalid
+                if (!val) {
+                    isValid = false;
+                    firstEmptyInput = $el;
+                    return false; // break loop jQuery
+                }
+            });
+
+            // 4. Batalkan penambahan jika masih ada field yang kosong
+            if (!isValid) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Input Belum Lengkap',
+                    text: 'Harap lengkapi semua inputan yang ada sebelum menambah baris baru!',
+                    confirmButtonColor: '#1a2035',
+                    customClass: {
+                        popup: 'mac-swal-popup'
+                    }
+                }).then(() => {
+                    // Focus ke elemen kosong setelah modal ditutup
+                    if (firstEmptyInput && firstEmptyInput.is(':visible')) {
+                        // Jika menggunakan Select2, fokuskan ke kontainer Select2
+                        if (firstEmptyInput.hasClass('select2-hidden-accessible')) {
+                            firstEmptyInput.select2('open');
+                        } else {
+                            firstEmptyInput.focus();
+                        }
+                    }
+                });
+
+                return false;
+            }
+
+            // ----------------------------------------------------
+            // Jika semua field sudah terisi, tambahkan baris baru
+            // ----------------------------------------------------
             itemCount++;
             const row = `
                 <tr id="item-row-${itemCount}">
@@ -456,7 +553,7 @@
                         <input type="text" class="form-control form-control-sm package-name" name="package_name[${itemCount}]" id="package_name_${itemCount}" placeholder="Package name" readonly>
                     </td>
                     <td>
-                        <input type="text" class="form-control form-control-sm item-name" name="item_name[${itemCount}]" id="item_name_${itemCount}" placeholder="Item name" required>
+                        <textarea class="form-control form-control-sm item-name" name="item_name[${itemCount}]" id="item_name_${itemCount}" placeholder="Item name" required></textarea>
                     </td>
                     <td>
                         <input type="text" class="form-control form-control-sm unit-price" name="unit_price[${itemCount}]" id="unit_price_${itemCount}" placeholder="0" required>
@@ -478,6 +575,9 @@
             `;
             $('#items-container').append(row);
             reorderItemRows();
+
+            // Inisialisasi CKEditor untuk row baru
+            initCKEditor(`item_name_${itemCount}`);
         });
 
         // Item Type Change - Set Package Name Readonly/Editable
@@ -593,7 +693,19 @@
         }
 
         // Remove Item
+        // $(document).on('click', '.btn-remove-item', function() {
+        //     $(this).closest('tr').remove();
+        //     reorderItemRows();
+        // });
+
         $(document).on('click', '.btn-remove-item', function() {
+            const id = $(this).data('id');
+
+            // Destroy CKEditor instance (Jika CKEditor 4)
+            if (typeof CKEDITOR !== 'undefined' && CKEDITOR.instances[`item_name_${id}`]) {
+                CKEDITOR.instances[`item_name_${id}`].destroy();
+            }
+
             $(this).closest('tr').remove();
             reorderItemRows();
         });
@@ -717,7 +829,22 @@
         // ========== FORM SUBMIT ==========
         $("#form").submit(function(e) {
             e.preventDefault();
-            var $form = $(this);
+            var $form =$(this);
+
+            // 1. Sinkronkan nilai dari CKEditor ke <textarea> masing-masing
+            if (typeof CKEDITOR !== 'undefined') {
+                // Untuk CKEditor 4
+                for (var instance in CKEDITOR.instances) {
+                    CKEDITOR.instances[instance].updateElement();
+                }
+            } else if (typeof editorInstances !== 'undefined') {
+                // Untuk CKEditor 5 (jika Anda menggunakan variabel penampung editorInstances)
+                $.each(editorInstances, function(id, editor) {
+                    $(`#${id}`).val(editor.getData());
+                });
+            }
+
+            // 2. Lakukan validasi form setelah nilai CKEditor disinkronkan
             if (!$form.valid()) return false;
 
             var url;
@@ -727,10 +854,10 @@
                 url = "<?php echo site_url('sw_confirm_letter/update') ?>";
             }
 
-            // Use FormData API for better handling of form data including arrays
+            // 3. Buat FormData SETELAH updateElement() dipanggil
             var formDataObj = new FormData($form[0]);
             
-            // Override with clean currency values from hidden fields
+            // Override dengan clean currency values dari hidden fields
             formDataObj.set('total_amount', $('#total_amount_hidden').val() || 0);
 
             // Show loading

@@ -98,7 +98,7 @@
             foreach ($additional as $row): 
         ?>
             <tr>
-                <td><?= $id_additional++ . '. ' . $row->item_name ?></td>
+                <td><?= $row->item_name ?></td>
                 <td class="right"><b>Rp <?= number_format($row->unit_price, 0, ',', '.') ?></b></td>
                 <td class="center"><b><?= $row->qty ?></b></td>
                 <td class="right"><b>Rp <?= number_format($row->total_price, 0, ',', '.') ?></b></td>
