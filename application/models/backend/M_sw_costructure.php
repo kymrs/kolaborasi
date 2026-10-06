@@ -20,6 +20,7 @@ class M_sw_costructure extends CI_Model
     private function _get_datatables_query()
     {
         $this->db->from($this->table_master);
+        $this->db->where('is_active', 1);
 
         $i = 0;
         foreach ($this->column_search as $item) {
@@ -309,9 +310,9 @@ class M_sw_costructure extends CI_Model
         $this->db->trans_start();
 
         try {
-            // Delete akan cascade otomatis karena FOREIGN KEY ON DELETE CASCADE
+            // Soft delete cost structure
             $this->db->where('id', $id);
-            $this->db->delete($this->table_master);
+            $this->db->update($this->table_master, array('is_active' => 0));
 
             $this->db->trans_complete();
 

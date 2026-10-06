@@ -20,6 +20,7 @@ class M_sw_invoice extends CI_Model
     {
 
         $this->db->from($this->table);
+        $this->db->where('is_active', 1);
 
         $i = 0;
 
@@ -119,6 +120,6 @@ class M_sw_invoice extends CI_Model
     public function delete($id)
     {
         $this->db->where($this->id, $id);
-        $this->db->delete($this->table);
+        $this->db->update($this->table, ['is_active' => 0]);
     }
 }
