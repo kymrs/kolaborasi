@@ -11,6 +11,9 @@ class Mac_reimbust extends CI_Controller
         $this->load->model('backend/M_mac_inventory_stok');
         $this->M_login->getsecurity();
         date_default_timezone_set('Asia/Jakarta');
+
+        // Load database MAC
+        $this->db_mac = $this->load->database('mac', TRUE);
     }
 
     public function index()
@@ -18,25 +21,16 @@ class Mac_reimbust extends CI_Controller
         $akses = $this->M_app->hak_akses($this->session->userdata('id_level'), $this->router->fetch_class());
         ($akses->view_level == 'N' ? redirect('auth') : '');
 
-        if (empty($this->session->userdata('cabang_id'))) {
-            echo "
-            <script>
-                alert('Cabang belum diatur. Silakan hubungi Admin untuk melanjutkan.');
-                window.location.href = '" . site_url('dashboard') . "';
-            </script>";
-            exit;
-        }
-
         $data['add'] = $akses->add_level;
         $data['alias'] = $this->session->userdata('username');
         $data['title'] = "backend/mac_reimbust/mac_reimbust_list";
         $data['titleview'] = "Data Reimbust";
-        $name = $this->db->select('name')
+        $name = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $this->session->userdata('id_user'))
             ->get()
             ->row('name');
-        $data['approval'] = $this->db->select('COUNT(*) as total_approval')
+        $data['approval'] = $this->db_mac->select('COUNT(*) as total_approval')
             ->from('mac_reimbust')
             ->where('app_name', $name)
             ->or_where('app2_name', $name)
@@ -50,7 +44,7 @@ class Mac_reimbust extends CI_Controller
     function get_list()
     {
         // INISIAI VARIABLE YANG DIBUTUHKAN
-        $fullname = $this->db->select('name')
+        $fullname = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $this->session->userdata('id_user'))
             ->get()
@@ -144,7 +138,7 @@ class Mac_reimbust extends CI_Controller
     function get_list2()
     {
         // INISIAI VARIABLE YANG DIBUTUHKAN
-        $fullname = $this->db->select('name')
+        $fullname = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $this->session->userdata('id_user'))
             ->get()
@@ -210,7 +204,7 @@ class Mac_reimbust extends CI_Controller
     function get_list3()
     {
         // INISIAI VARIABLE YANG DIBUTUHKAN
-        $fullname = $this->db->select('name')
+        $fullname = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $this->session->userdata('id_user'))
             ->get()
@@ -279,17 +273,17 @@ class Mac_reimbust extends CI_Controller
     {
         $data['aksi'] = 'read';
         $data['user'] = $this->M_mac_reimbust->get_by_id($id);
-        $data['app_name'] = $this->db->select('name')
+        $data['app_name'] = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $this->session->userdata('id_user'))
             ->get()
             ->row('name');
-        $data['app2_name'] = $this->db->select('name')
+        $data['app2_name'] = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $this->session->userdata('id_user'))
             ->get()
             ->row('name');
-        $data['app4_name'] = $this->db->select('name')
+        $data['app4_name'] = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $this->session->userdata('id_user'))
             ->get()
@@ -297,9 +291,9 @@ class Mac_reimbust extends CI_Controller
         $data['id'] = $id;
         $data['title_view'] = "Data Reimbust";
         $data['title'] = 'backend/mac_reimbust/mac_reimbust_read';
-        $this->db->select('kwitansi');
-        $this->db->where('reimbust_id', $id);
-        $data['kwitansi'] = $this->db->get('mac_reimbust_detail')->result_array();
+        $this->db_mac->select('kwitansi');
+        $this->db_mac->where('reimbust_id', $id);
+        $data['kwitansi'] = $this->db_mac->get('mac_reimbust_detail')->result_array();
         $this->load->view('backend/home', $data);
     }
 
@@ -353,7 +347,7 @@ class Mac_reimbust extends CI_Controller
     {
         $data['master'] = $this->M_mac_reimbust->get_by_id($id);
 
-        $data['transaksi'] = $this->db
+        $data['transaksi'] = $this->db_mac
             ->select('a.*, b.satuan')
             ->from('mac_reimbust_detail as a')
             ->join('mac_inventory as b', 'b.id = a.inventory_id', 'left')
@@ -361,7 +355,7 @@ class Mac_reimbust extends CI_Controller
             ->get()
             ->result();
 
-        $data['nama'] = $this->db->select('name')
+        $data['nama'] = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $data['master']->id_user)
             ->get()
@@ -382,7 +376,7 @@ class Mac_reimbust extends CI_Controller
             $deklarasi = $this->input->post('deklarasi');
 
             // Mengambil data deklarasi dari database
-            $deklarasiRecord = $this->db->get_where('mac_deklarasi', ['kode_deklarasi' => $deklarasi])->row_array();
+            $deklarasiRecord = $this->db_mac->get_where('mac_deklarasi', ['kode_deklarasi' => $deklarasi])->row_array();
 
             // Debug log
             log_message('debug', 'Deklarasi: ' . print_r($deklarasi, true));
@@ -454,8 +448,8 @@ class Mac_reimbust extends CI_Controller
         }
  
         // Cari approver
-        $id_menu = $this->db->select('id_menu')->where('link', $this->router->fetch_class())->get('tbl_submenu')->row();
-        $app     = $this->db->select('app_id, app2_id, app4_id')->from('tbl_approval')->where('id_menu', $id_menu->id_menu)->get()->row();
+        $id_menu = $this->db_mac->select('id_menu')->where('link', $this->router->fetch_class())->get('tbl_submenu')->row();
+        $app     = $this->db_mac->select('app_id, app2_id, app4_id')->from('tbl_approval')->where('id_menu', $id_menu->id_menu)->get()->row();
         if (empty($app->app_id)) {
             echo json_encode(["status"=>FALSE,"error"=>"Approval belum ditentukan, hubungi admin."]);
             return;
@@ -467,7 +461,7 @@ class Mac_reimbust extends CI_Controller
             : $this->input->post('rekening');
  
         // Data user
-        $data_user = $this->db->get_where('tbl_data_user', ['id_user'=>$id_user])->row_array();
+        $data_user = $this->db_mac->get_where('tbl_data_user', ['id_user'=>$id_user])->row_array();
  
         // Generate kode reimbust
         $date    = $this->input->post('tgl_pengajuan');
@@ -482,7 +476,7 @@ class Mac_reimbust extends CI_Controller
 
         // Validasi saldo kas jika pelaporan dari kas
         if ($is_pelaporan_kas && $kas_id) {
-            $kas = $this->db
+            $kas = $this->db_mac
                 ->where('id', $kas_id)
                 ->where('cabang_id', $cabang_id)
                 ->where('status', 'aktif')
@@ -507,7 +501,7 @@ class Mac_reimbust extends CI_Controller
             }
 
             // Cek apakah ini pelaporan kas pertama atau lanjutan
-            $jumlah_laporan_sebelumnya = $this->db
+            $jumlah_laporan_sebelumnya = $this->db_mac
                 ->where('kas_id', $kas_id)
                 ->where('status', 'approved')
                 ->count_all_results('mac_reimbust');
@@ -534,9 +528,9 @@ class Mac_reimbust extends CI_Controller
             'jumlah_prepayment' => $this->input->post('jumlah_prepayment'),
             'total_nominal'     => preg_replace('/\D/', '', $this->input->post('total_nominal')),
             'no_rek'            => $no_rek,
-            'app_name'          => $this->db->select('name')->from('tbl_data_user')->where('id_user', $app->app_id)->get()->row('name'),
-            'app2_name'         => $this->db->select('name')->from('tbl_data_user')->where('id_user', $app->app2_id)->get()->row('name'),
-            'app4_name'         => $this->db->select('name')->from('tbl_data_user')->where('id_user', $app->app4_id)->get()->row('name'),
+            'app_name'          => $this->db_mac->select('name')->from('tbl_data_user')->where('id_user', $app->app_id)->get()->row('name'),
+            'app2_name'         => $this->db_mac->select('name')->from('tbl_data_user')->where('id_user', $app->app2_id)->get()->row('name'),
+            'app4_name'         => $this->db_mac->select('name')->from('tbl_data_user')->where('id_user', $app->app4_id)->get()->row('name'),
             'created_at'        => date('Y-m-d H:i:s'),
         ]);
  
@@ -578,11 +572,11 @@ class Mac_reimbust extends CI_Controller
             ];
  
             if (!empty($deklarasi[$i])) {
-                $this->db->update('mac_deklarasi', ['is_active'=>0], ['kode_deklarasi'=>$deklarasi[$i]]);
+                $this->db_mac->update('mac_deklarasi', ['is_active'=>0], ['kode_deklarasi'=>$deklarasi[$i]]);
             }
         }
  
-        $this->db->update('mac_prepayment', ['is_active'=>0], ['kode_prepayment'=>$this->input->post('kode_prepayment')]);
+        $this->db_mac->update('mac_prepayment', ['is_active'=>0], ['kode_prepayment'=>$this->input->post('kode_prepayment')]);
         $this->M_mac_reimbust->save_detail($data2);
  
         echo json_encode(["status"=>TRUE]);
@@ -599,7 +593,7 @@ class Mac_reimbust extends CI_Controller
         $reimbust_id = $this->input->post('id');
  
         // Guard: tolak edit jika sudah final approved (batch sudah terbentuk)
-        $existing = $this->db->select('status')->where('id', $reimbust_id)->get('mac_reimbust')->row();
+        $existing = $this->db_mac->select('status')->where('id', $reimbust_id)->get('mac_reimbust')->row();
         if ($existing && $existing->status === 'approved') {
             echo json_encode(["status"=>FALSE,"error"=>"Data yang sudah approved tidak dapat diubah."]);
             return;
@@ -624,7 +618,7 @@ class Mac_reimbust extends CI_Controller
 
         // Validasi saldo kas jika pelaporan dari kas
         if ($is_pelaporan_kas && $kas_id) {
-            $kas = $this->db
+            $kas = $this->db_mac
                 ->where('id', $kas_id)
                 ->where('cabang_id', $cabang_id)
                 ->where('status', 'aktif')
@@ -640,7 +634,7 @@ class Mac_reimbust extends CI_Controller
                 $this->input->post('total_nominal')));
 
             // Ambil total_nominal lama agar sisa kas tidak dihitung ganda
-            $existing_nominal = $this->db->select('total_nominal, kas_id')
+            $existing_nominal = $this->db_mac->select('total_nominal, kas_id')
                 ->where('id', $reimbust_id)
                 ->get('mac_reimbust')->row();
 
@@ -659,7 +653,7 @@ class Mac_reimbust extends CI_Controller
                 return;
             }
 
-            $jumlah_laporan_sebelumnya = $this->db
+            $jumlah_laporan_sebelumnya = $this->db_mac
                 ->where('kas_id', $kas_id)
                 ->where('status', 'approved')
                 ->where('id !=', $reimbust_id)
@@ -689,7 +683,7 @@ class Mac_reimbust extends CI_Controller
             ? $this->input->post('nama_rek')."-".$this->input->post('nama_bank')."-".$this->input->post('nomor_rekening')
             : $this->input->post('rekening');
  
-        $this->db->where('id', $reimbust_id)->update('mac_reimbust', [
+        $this->db_mac->where('id', $reimbust_id)->update('mac_reimbust', [
             'cabang_id'         => $cabang_id,
             'is_pelaporan_kas' => $is_pelaporan_kas,
             'kas_id'           => ($is_pelaporan_kas && $kas_id) ? $kas_id : null,
@@ -715,14 +709,14 @@ class Mac_reimbust extends CI_Controller
         $deletedRows = json_decode($this->input->post('deleted_rows'), true);
         if (!empty($deletedRows)) {
             foreach ($deletedRows as $id2) {
-                $rd = $this->db->get_where('mac_reimbust_detail', ['id'=>$id2])->row_array();
+                $rd = $this->db_mac->get_where('mac_reimbust_detail', ['id'=>$id2])->row_array();
                 if ($rd) {
                     if ($rd['kwitansi'] && $rd['kwitansi'] != 'default.jpg') {
                         @unlink(FCPATH.'./assets/backend/document/reimbust/kwitansi/kwitansi_mac/'.$rd['kwitansi']);
                     }
-                    $this->db->where('id', $id2)->delete('mac_reimbust_detail');
+                    $this->db_mac->where('id', $id2)->delete('mac_reimbust_detail');
                     if (!empty($rd['deklarasi'])) {
-                        $this->db->update('mac_deklarasi', ['is_active'=>1], ['kode_deklarasi'=>$rd['deklarasi']]);
+                        $this->db_mac->update('mac_deklarasi', ['is_active'=>1], ['kode_deklarasi'=>$rd['deklarasi']]);
                     }
                 }
             }
@@ -756,7 +750,7 @@ class Mac_reimbust extends CI_Controller
                 if ($this->upload->do_upload('file')) {
                     $det_id = !empty($detail_id[$i]) ? $detail_id[$i] : null;
                     if ($det_id) {
-                        $rd = $this->db->get_where('mac_reimbust_detail', ['id'=>$det_id])->row_array();
+                        $rd = $this->db_mac->get_where('mac_reimbust_detail', ['id'=>$det_id])->row_array();
                         if ($rd && !empty($rd['kwitansi']) && $rd['kwitansi'] != 'default.jpg') {
                             @unlink(FCPATH.'./assets/backend/document/reimbust/kwitansi/kwitansi_mac/'.$rd['kwitansi']);
                         }
@@ -787,22 +781,22 @@ class Mac_reimbust extends CI_Controller
  
             $kode_prepayment = $this->input->post('kode_prepayment');
             if (!empty($kode_prepayment)) {
-                $this->db->update('mac_prepayment', ['is_active'=>0], ['kode_prepayment'=>$kode_prepayment]);
+                $this->db_mac->update('mac_prepayment', ['is_active'=>0], ['kode_prepayment'=>$kode_prepayment]);
             }
             $kode_prepayment_old = $this->input->post('kode_prepayment_old');
             if ($kode_prepayment != $kode_prepayment_old && !empty($kode_prepayment_old)) {
-                $this->db->update('mac_prepayment', ['is_active'=>1], ['kode_prepayment'=>$kode_prepayment_old]);
+                $this->db_mac->update('mac_prepayment', ['is_active'=>1], ['kode_prepayment'=>$kode_prepayment_old]);
             }
  
-            $this->db->replace('mac_reimbust_detail', $data2);
+            $this->db_mac->replace('mac_reimbust_detail', $data2);
  
             if (isset($deklarasi_old[$i]) && $deklarasi_old[$i]) {
-                $this->db->update('mac_deklarasi', ['is_active'=>1], ['kode_deklarasi'=>$deklarasi_old[$i]]);
+                $this->db_mac->update('mac_deklarasi', ['is_active'=>1], ['kode_deklarasi'=>$deklarasi_old[$i]]);
                 if (!empty($deklarasi[$i])) {
-                    $this->db->update('mac_deklarasi', ['is_active'=>0], ['kode_deklarasi'=>$deklarasi[$i]]);
+                    $this->db_mac->update('mac_deklarasi', ['is_active'=>0], ['kode_deklarasi'=>$deklarasi[$i]]);
                 }
             } elseif (!empty($deklarasi[$i])) {
-                $this->db->update('mac_deklarasi', ['is_active'=>0], ['kode_deklarasi'=>$deklarasi[$i]]);
+                $this->db_mac->update('mac_deklarasi', ['is_active'=>0], ['kode_deklarasi'=>$deklarasi[$i]]);
             }
         }
  
@@ -834,8 +828,8 @@ class Mac_reimbust extends CI_Controller
     //     }
 
     //     //UPDATE APPROVAL PERTAMA
-    //     $this->db->where('id', $this->input->post('hidden_id'));
-    //     $this->db->update('mac_reimbust', $data);
+    //     $this->db_mac->where('id', $this->input->post('hidden_id'));
+    //     $this->db_mac->update('mac_reimbust', $data);
 
     //     echo json_encode(array("status" => TRUE));
     // }
@@ -845,7 +839,7 @@ class Mac_reimbust extends CI_Controller
         $reimbust_id = $this->input->post('hidden_id');
 
         // Guard: jika pelaporan kas lanjutan, skip approval pertama
-        $reimbust = $this->db->select('is_kas_lanjutan, is_pelaporan_kas')
+        $reimbust = $this->db_mac->select('is_kas_lanjutan, is_pelaporan_kas')
             ->where('id', $reimbust_id)
             ->get('mac_reimbust')->row();
 
@@ -871,7 +865,7 @@ class Mac_reimbust extends CI_Controller
             $data['status'] = 'rejected';
         }
 
-        $this->db->where('id', $reimbust_id)->update('mac_reimbust', $data);
+        $this->db_mac->where('id', $reimbust_id)->update('mac_reimbust', $data);
 
         echo json_encode(array("status" => TRUE));
     }
@@ -882,7 +876,7 @@ class Mac_reimbust extends CI_Controller
     //     $reimbust_id = $this->input->post('hidden_id');
     //     $app2_status = $this->input->post('app2_status');
  
-    //     $this->db->where('id', $reimbust_id)->update('mac_reimbust', [
+    //     $this->db_mac->where('id', $reimbust_id)->update('mac_reimbust', [
     //         'app2_status'    => $app2_status,
     //         'app2_date'      => date('Y-m-d H:i:s'),
     //         'app2_keterangan'=> $this->input->post('app2_keterangan'),
@@ -914,7 +908,7 @@ class Mac_reimbust extends CI_Controller
         $app2_status = $this->input->post('app2_status');
 
         // Ambil data reimbust untuk cek flag kas
-        $reimbust = $this->db
+        $reimbust = $this->db_mac
             ->where('id', $reimbust_id)
             ->get('mac_reimbust')->row();
 
@@ -936,7 +930,7 @@ class Mac_reimbust extends CI_Controller
         }
 
         // Update approval 2
-        $this->db->where('id', $reimbust_id)->update('mac_reimbust', [
+        $this->db_mac->where('id', $reimbust_id)->update('mac_reimbust', [
             'app2_status'     => $app2_status,
             'app2_date'       => date('Y-m-d H:i:s'),
             'app2_keterangan' => $this->input->post('app2_keterangan'),
@@ -955,7 +949,7 @@ class Mac_reimbust extends CI_Controller
             // ── UPDATE SALDO KAS ───────────────────────────────────────
             // Hanya jika pelaporan ini dari kas
             if ($reimbust->is_pelaporan_kas && $reimbust->kas_id) {
-                $kas = $this->db->where('id', $reimbust->kas_id)
+                $kas = $this->db_mac->where('id', $reimbust->kas_id)
                     ->get('mac_kas')->row();
 
                 if ($kas && $kas->status === 'aktif') {
@@ -964,7 +958,7 @@ class Mac_reimbust extends CI_Controller
                     $total_dilaporkan = floatval($kas->total_dilaporkan) + $nominal_lapor;
                     $sisa_kas         = floatval($kas->nominal_awal) - $total_dilaporkan;
 
-                    $this->db->where('id', $reimbust->kas_id)->update('mac_kas', [
+                    $this->db_mac->where('id', $reimbust->kas_id)->update('mac_kas', [
                         'total_dilaporkan' => $total_dilaporkan,
                         'sisa_kas'         => max(0, $sisa_kas),
                         // Otomatis selesai jika sisa kas = 0
@@ -996,8 +990,8 @@ class Mac_reimbust extends CI_Controller
     //     }
 
     //     // UPDATE APPROVAL 2
-    //     $this->db->where('id', $this->input->post('hidden_id'));
-    //     $this->db->update('mac_reimbust', $data);
+    //     $this->db_mac->where('id', $this->input->post('hidden_id'));
+    //     $this->db_mac->update('mac_reimbust', $data);
 
     //     echo json_encode(array("status" => TRUE));
     // }
@@ -1075,7 +1069,7 @@ class Mac_reimbust extends CI_Controller
         $search = $this->input->post('search');
         $session_cabang = (int)$this->session->userdata('cabang_id');
 
-        $this->db->select("
+        $this->db_mac->select("
             i.id,
             i.kode_produk,
             i.nama_produk,
@@ -1083,28 +1077,28 @@ class Mac_reimbust extends CI_Controller
             COALESCE(s.stok_saat_ini,0) as stok_fisik
         ", FALSE);
 
-        $this->db->from('mac_inventory i');
+        $this->db_mac->from('mac_inventory i');
 
-        $this->db->join(
+        $this->db_mac->join(
             'mac_inventory_stok s',
             's.inventory_id = i.id
             AND s.cabang_id = '.$session_cabang,
             'left'
         );
 
-        $this->db->where('i.is_active', 1);
-        $this->db->where('i.kategori !=', 'Jasa');
+        $this->db_mac->where('i.is_active', 1);
+        $this->db_mac->where('i.kategori !=', 'Jasa');
 
         if (!empty($search)) {
-            $this->db->group_start()
+            $this->db_mac->group_start()
                 ->like('i.nama_produk', $search)
                 ->or_like('i.kode_produk', $search)
                 ->group_end();
         }
 
-        $this->db->order_by('i.nama_produk', 'ASC');
+        $this->db_mac->order_by('i.nama_produk', 'ASC');
 
-        $items = $this->db->get()->result();
+        $items = $this->db_mac->get()->result();
 
         $this->load->model('backend/M_mac_inventory_stok');
 
@@ -1151,7 +1145,7 @@ class Mac_reimbust extends CI_Controller
             }
         } else {
             // Hapus file attachment jika status bukan paid
-            $reimbust = $this->db->get_where('mac_reimbust', ['id' => $id])->row_array();
+            $reimbust = $this->db_mac->get_where('mac_reimbust', ['id' => $id])->row_array();
 
             if ($reimbust && $reimbust['attachment'] && $reimbust['attachment'] != 'default.pdf') {
                 @unlink(FCPATH . './assets/backend/document/reimbust/attachment/mac_attachment/' . $reimbust['attachment']);
@@ -1161,7 +1155,7 @@ class Mac_reimbust extends CI_Controller
         }
 
         // Ambil data lama
-        $reimbust = $this->db->get_where('mac_reimbust', ['id' => $id])->row_array();
+        $reimbust = $this->db_mac->get_where('mac_reimbust', ['id' => $id])->row_array();
 
         // Jika ada file lama, hapus dulu (replace)
         if (!empty($_FILES['attachment']['name'])) {
@@ -1193,8 +1187,8 @@ class Mac_reimbust extends CI_Controller
             }
         }
         // Update database
-        $this->db->where('id', $id);
-        $result = $this->db->update('mac_reimbust', $data);
+        $this->db_mac->where('id', $id);
+        $result = $this->db_mac->update('mac_reimbust', $data);
         if ($result) {
             echo json_encode([
                 "status" => TRUE
@@ -1215,7 +1209,7 @@ class Mac_reimbust extends CI_Controller
         // Load data from database based on $id
         $data['master'] = $this->M_mac_reimbust->get_by_id($id);
         $data['transaksi'] = $this->M_mac_reimbust->get_by_id_detail($id);
-        $data['user'] = $this->db->select('name')
+        $data['user'] = $this->db_mac->select('name')
             ->from('tbl_data_user')
             ->where('id_user', $data['master']->id_user)
             ->get()

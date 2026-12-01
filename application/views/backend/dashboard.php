@@ -37,7 +37,7 @@
                 if (stripos($data['nama_menu'], 'pengenumroh') !== false) $prefix = 'pu'; 
                 else if (stripos($data['nama_menu'], 'bymoment') !== false) $prefix = 'bmn';
                 else if (stripos($data['nama_menu'], 'carstensz') !== false) $prefix = 'ctz';
-                else if (stripos($data['nama_menu'], 'mobileautocare') !==      false) $prefix = 'mac';
+                else if (stripos($data['nama_menu'], 'mobileautocare') !== false) $prefix = 'mac';
                 else if (stripos($data['nama_menu'], 'KPS') !== false) $prefix = 'kps';
                 else if (stripos($data['nama_menu'], 'sebelaswarna') !== false) $prefix = 'sw';
                 else if (stripos($data['nama_menu'], 'sobatwisata') !== false) $prefix = 'swi';

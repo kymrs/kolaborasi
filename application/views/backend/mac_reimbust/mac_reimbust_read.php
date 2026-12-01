@@ -575,7 +575,7 @@
                         if (!kwitansi) return;
 
                         const ext = (kwitansi.split('.').pop() || '').toLowerCase();
-                        const baseUrl = '<?= base_url() ?>assets/backend/document/reimbust/kwitansi/kwitansi_mac/';
+                        const baseUrl = 'https://testing.mobileautocare.co.id/assets/backend/document/reimbust/kwitansi/kwitansi_mac/';
                         const fileUrl = baseUrl + kwitansi;
 
                         // Jika PDF -> preview

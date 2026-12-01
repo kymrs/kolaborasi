@@ -440,26 +440,53 @@ function formatTanggalIndo($tanggal)
                     <td>:</td>
                     <td><?= $transaksi->insentif ?></td>
                 </tr>
-                <tr>
-                    <td><span>6.</span>Kewajiban</td>
-                    <td></td>
-                    <td></td>
-                </tr>
-                <tr>
-                    <td><span class="detail-2">1.</span>BPJS Kesehatan</td>
-                    <td>:</td>
-                    <td>Rp <?= number_format($kesehatan, 0, ',', '.') ?> per bulan (1% dari upah)</td>
-                </tr>
-                <tr>
-                    <td><span class="detail-2">2.</span>BPJS Ketenagakerjaan</td>
-                    <td>:</td>
-                    <td>Rp <?= number_format($jhp, 0, ',', '.') ?> per bulan (JHP 1% dari upah)</td>
-                </tr>
-                <tr>
-                    <td></td>
-                    <td></td>
-                    <td>Rp <?= number_format($jht, 0, ',', '.') ?> per bulan (JHT 2% dari upah)</td>
-                </tr>
+                <?php if ($master->unit_bisnis == 'navigeta') : ?>
+                    <tr>
+                        <td><span>6.</span>Kewajiban</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td><span class="detail-2">1.</span>BPJS Kesehatan</td>
+                        <td>:</td>
+                        <td>Rp <?= number_format($kesehatan, 0, ',', '.') ?> per bulan (1% dari upah)</td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td><span>7.</span>Benefit</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td><span class="detail-2">1.</span>BPJS Ketenagakerjaan</td>
+                        <td>:</td>
+                        <td>Fasilitas jamsostek terdiri dari JKK, JKM, JP dan JHT</td>
+                    </tr>
+                <?php else : ?>
+                    <tr>
+                        <td><span>6.</span>Kewajiban</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td><span class="detail-2">1.</span>BPJS Kesehatan</td>
+                        <td>:</td>
+                        <td>Rp <?= number_format($kesehatan, 0, ',', '.') ?> per bulan (1% dari upah)</td>
+                    </tr>
+                    <tr>
+                        <td><span class="detail-2">2.</span>BPJS Ketenagakerjaan</td>
+                        <td>:</td>
+                        <td>Rp <?= number_format($jhp, 0, ',', '.') ?> per bulan (JHP 1% dari upah)</td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td>Rp <?= number_format($jht, 0, ',', '.') ?> per bulan (JHT 2% dari upah)</td>
+                    </tr>
+                <?php endif; ?>
             </table>
                 <p class="before-signature">KARYAWAN memberikan kuasa kepada PERUSAHAAN untuk memotong dari kompensasi bulanan KARYAWAN untuk pembayaran iuran Jamsostek dari Upah dan Pemotongan Kewajiban Pajak sesuai ketentuan perundangan-undangan yang berlaku.</p>
                 <table class="signature-lampiran-1">

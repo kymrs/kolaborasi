@@ -28,13 +28,16 @@ class M_mac_reimbust extends CI_Model
     public function __construct()
     {
         parent::__construct();
+
+        // Load database MAC
+        $this->db_mac = $this->load->database('mac', TRUE);
     }
 
     private function _get_datatables_query()
     {
-        $this->db->select('mac_reimbust.*, tbl_data_user.name'); // Memilih kolom dari kedua tabel
-        $this->db->from($this->table);
-        $this->db->join('tbl_data_user', 'tbl_data_user.id_user = mac_reimbust.id_user', 'left'); // JOIN dengan tabel tbl_user
+        $this->db_mac->select('mac_reimbust.*, tbl_data_user.name'); // Memilih kolom dari kedua tabel
+        $this->db_mac->from($this->table);
+        $this->db_mac->join('tbl_data_user', 'tbl_data_user.id_user = mac_reimbust.id_user', 'left'); // JOIN dengan tabel tbl_user
 
         $i = 0;
         $alias = $this->session->userdata('username');
@@ -46,22 +49,22 @@ class M_mac_reimbust extends CI_Model
 
                 if ($i === 0) // looping awal
                 {
-                    $this->db->group_start();
+                    $this->db_mac->group_start();
                     if ($item == 'name') {
-                        $this->db->like('tbl_data_.' . $item, $_POST['search']['value']);
+                        $this->db_mac->like('tbl_data_.' . $item, $_POST['search']['value']);
                     } else {
-                        $this->db->like('mac_reimbust.' . $item, $_POST['search']['value']);
+                        $this->db_mac->like('mac_reimbust.' . $item, $_POST['search']['value']);
                     }
                 } else {
                     if ($item == 'name') {
-                        $this->db->or_like('tbl_data_user.' . $item, $_POST['search']['value']);
+                        $this->db_mac->or_like('tbl_data_user.' . $item, $_POST['search']['value']);
                     } else {
-                        $this->db->or_like('mac_reimbust.' . $item, $_POST['search']['value']);
+                        $this->db_mac->or_like('mac_reimbust.' . $item, $_POST['search']['value']);
                     }
                 }
 
                 if (count($this->column_search) - 1 == $i) {
-                    $this->db->group_end();
+                    $this->db_mac->group_end();
                 }
             }
             $i++;
@@ -72,49 +75,49 @@ class M_mac_reimbust extends CI_Model
         $id_user_logged_in = $this->session->userdata('id_user'); // Mengambil id_user dari sesi pengguna yang login
 
         if (!empty($_POST['status'])) {
-            $this->db->group_start(); // Start grouping conditions
+            $this->db_mac->group_start(); // Start grouping conditions
 
             if ($_POST['status'] == 'on-process') {
                 // Conditions for 'on-process' status
                 if ($alias != "eko") {
-                    $this->db->where('app_status', 'waiting')
+                    $this->db_mac->where('app_status', 'waiting')
                         ->where('app2_status', 'waiting')
                         ->or_where('mac_reimbust.id_user =' . $id_user_logged_in . ' AND app_status = "approved" AND app2_status = "waiting"')
                         ->or_where('app2_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app_status = "approved" AND app2_status = "waiting" AND status != "rejected" AND status != "revised")', NULL, FALSE);
                 } else {
-                    $this->db->where('status = "on-process"');
+                    $this->db_mac->where('status = "on-process"');
                 }
             } elseif ($_POST['status'] == 'approved') {
                 // Conditions for 'approved' status
                 if ($alias != "eko") {
-                    $this->db->where('app_status', $_POST['status'])
+                    $this->db_mac->where('app_status', $_POST['status'])
                         ->where('app2_status', 'approved')
                         ->or_where('app_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app_status = "approved" AND app2_status != "rejected")', NULL, FALSE);
                 } else {
-                    $this->db->where('status = "approved"');
+                    $this->db_mac->where('status = "approved"');
                 }
             } elseif ($_POST['status'] == 'revised') {
                 if ($alias != "eko") {
-                    $this->db->where('app2_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app2_status = "revised")', NULL, FALSE)
+                    $this->db_mac->where('app2_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app2_status = "revised")', NULL, FALSE)
                         ->or_where('app_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app_status = "revised")', NULL, FALSE)
                         ->or_where('mac_reimbust.id_user =' . $id_user_logged_in . ' AND (app_status = "revised" OR app2_status = "revised")');
                 } else {
-                    $this->db->where('status = "revised"');
+                    $this->db_mac->where('status = "revised"');
                 }
             } elseif ($_POST['status'] == 'rejected') {
-                $this->db->where('status', $_POST['status']);
+                $this->db_mac->where('status', $_POST['status']);
             }
 
-            $this->db->group_end(); // End grouping conditions
+            $this->db_mac->group_end(); // End grouping conditions
         }
 
         // Tambahkan kondisi berdasarkan tab yang dipilih
         if (!empty($_POST['tab'])) {
             if ($_POST['tab'] == 'personal') {
-                $this->db->where('mac_reimbust.id_user', $this->session->userdata('id_user'));
+                $this->db_mac->where('mac_reimbust.id_user', $this->session->userdata('id_user'));
             } elseif ($_POST['tab'] == 'employee') {
                 if ($alias != "eko") {
-                    $this->db->group_start()
+                    $this->db_mac->group_start()
                         ->where('mac_reimbust.app_name =', "(SELECT name FROM tbl_data_user WHERE id_user = " . $this->session->userdata('id_user') . ")", FALSE)
                         ->where('mac_reimbust.id_user !=', $this->session->userdata('id_user'))
                         ->or_where('mac_reimbust.app2_name =', "(SELECT name FROM tbl_data_user WHERE id_user = " . $this->session->userdata('id_user') . ") && mac_reimbust.app_status = 'approved'", FALSE)
@@ -125,10 +128,10 @@ class M_mac_reimbust extends CI_Model
         }
 
         if (isset($_POST['order'])) {
-            $this->db->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+            $this->db_mac->order_by($this->column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
         } else if (isset($this->order)) {
             $order = $this->order;
-            $this->db->order_by(key($order), $order[key($order)]);
+            $this->db_mac->order_by(key($order), $order[key($order)]);
         }
     }
 
@@ -136,71 +139,71 @@ class M_mac_reimbust extends CI_Model
     {
         $this->_get_datatables_query();
         if ($_POST['length'] != -1)
-            $this->db->limit($_POST['length'], $_POST['start']);
-        $query = $this->db->get();
+            $this->db_mac->limit($_POST['length'], $_POST['start']);
+        $query = $this->db_mac->get();
         return $query->result();
     }
 
     function count_filtered()
     {
         $this->_get_datatables_query();
-        $query = $this->db->get();
+        $query = $this->db_mac->get();
         return $query->num_rows();
     }
 
     public function count_all()
     {
-        $this->db->select('mac_reimbust.*, tbl_data_user.name'); // Memilih kolom dari kedua tabel
-        $this->db->from($this->table);
-        $this->db->join('tbl_data_user', 'tbl_data_user.id_user = mac_reimbust.id_user', 'left'); // JOIN dengan tabel tbl_user
+        $this->db_mac->select('mac_reimbust.*, tbl_data_user.name'); // Memilih kolom dari kedua tabel
+        $this->db_mac->from($this->table);
+        $this->db_mac->join('tbl_data_user', 'tbl_data_user.id_user = mac_reimbust.id_user', 'left'); // JOIN dengan tabel tbl_user
         // Tambahkan pemfilteran berdasarkan status
         $id_user_logged_in = $this->session->userdata('id_user'); // Mengambil id_user dari sesi pengguna yang login
         $alias = $this->session->userdata('username');
 
         if (!empty($_POST['status'])) {
-            $this->db->group_start(); // Start grouping conditions
+            $this->db_mac->group_start(); // Start grouping conditions
 
             if ($_POST['status'] == 'on-process') {
                 // Conditions for 'on-process' status
                 if ($alias != "eko") {
-                    $this->db->where('app_status', 'waiting')
+                    $this->db_mac->where('app_status', 'waiting')
                         ->where('app2_status', 'waiting')
                         ->or_where('mac_reimbust.id_user =' . $id_user_logged_in . ' AND app_status = "approved" AND app2_status = "waiting"')
                         ->or_where('app2_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app_status = "approved" AND app2_status = "waiting" AND status != "rejected" AND status != "revised")', NULL, FALSE);
                 } else {
-                    $this->db->where('status = "on-process"');
+                    $this->db_mac->where('status = "on-process"');
                 }
             } elseif ($_POST['status'] == 'approved') {
                 // Conditions for 'approved' status
                 if ($alias != "eko") {
-                    $this->db->where('app_status', $_POST['status'])
+                    $this->db_mac->where('app_status', $_POST['status'])
                         ->where('app2_status', 'approved')
                         ->or_where('app_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app_status = "approved" AND app2_status != "rejected")', NULL, FALSE);
                 } else {
-                    $this->db->where('status = "approved"');
+                    $this->db_mac->where('status = "approved"');
                 }
             } elseif ($_POST['status'] == 'revised') {
                 if ($alias != "eko") {
-                    $this->db->where('app2_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app2_status = "revised")', NULL, FALSE)
+                    $this->db_mac->where('app2_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app2_status = "revised")', NULL, FALSE)
                         ->or_where('app_name = (SELECT name FROM tbl_data_user WHERE id_user = ' . $id_user_logged_in . ' AND app_status = "revised")', NULL, FALSE)
                         ->or_where('mac_reimbust.id_user =' . $id_user_logged_in . ' AND (app_status = "revised" OR app2_status = "revised")');
                 } else {
-                    $this->db->where('status = "revised"');
+                    $this->db_mac->where('status = "revised"');
                 }
             } elseif ($_POST['status'] == 'rejected') {
-                $this->db->where('status', $_POST['status']);
+                $this->db_mac->where('status', $_POST['status']);
             }
 
-            $this->db->group_end(); // End grouping conditions
+            $this->db_mac->group_end(); // End grouping conditions
         }
 
         // Tambahkan kondisi be'rdasarkan tab yang dipilih
         if (!empty($_POST['tab'])) {
             if ($_POST['tab'] == 'personal') {
-                $this->db->where('mac_reimbust.id_user', $this->session->userdata('id_user'));
+                $this->db_mac->where('mac_reimbust.id_user', $this->session->userdata('id_user'));
             } elseif ($_POST['tab'] == 'employee') {
                 if ($alias != "eko") {
-                    $this->db->group_start()
+                    $this->db_mac->group_start()
                         ->where('mac_reimbust.app_name =', "(SELECT name FROM tbl_data_user WHERE id_user = " . $this->session->userdata('id_user') . ")", FALSE)
                         ->where('mac_reimbust.id_user !=', $this->session->userdata('id_user'))
                         ->or_where('mac_reimbust.app2_name =', "(SELECT name FROM tbl_data_user WHERE id_user = " . $this->session->userdata('id_user') . ") && mac_reimbust.app_status = 'approved'", FALSE)
@@ -209,20 +212,20 @@ class M_mac_reimbust extends CI_Model
                 }
             }
         }
-        return $this->db->count_all_results();
+        return $this->db_mac->count_all_results();
     }
 
     // Data Deklarasi
     private function _get_datatables_query2()
     {
 
-        // $this->db->from($this->table);
-        $this->db->where('is_active', 1);
-        $this->db->select('mac_deklarasi.*, tbl_data_user.name');
-        $this->db->from($this->table3);
-        $this->db->join('tbl_data_user', 'tbl_data_user.id_user = mac_deklarasi.id_pengaju', 'left');
+        // $this->db_mac->from($this->table);
+        $this->db_mac->where('is_active', 1);
+        $this->db_mac->select('mac_deklarasi.*, tbl_data_user.name');
+        $this->db_mac->from($this->table3);
+        $this->db_mac->join('tbl_data_user', 'tbl_data_user.id_user = mac_deklarasi.id_pengaju', 'left');
         $id_user_logged_in = $this->session->userdata('id_user'); // Mengambil id_user dari sesi pengguna yang login
-        $this->db->where('id_pengaju', $id_user_logged_in);
+        $this->db_mac->where('id_pengaju', $id_user_logged_in);
 
         $i = 0;
 
@@ -233,31 +236,31 @@ class M_mac_reimbust extends CI_Model
 
                 if ($i === 0) // looping awal
                 {
-                    $this->db->group_start();
+                    $this->db_mac->group_start();
                     if ($item == 'name') {
-                        $this->db->like('tbl_data_user.' . $item, $_POST['search']['value']);
+                        $this->db_mac->like('tbl_data_user.' . $item, $_POST['search']['value']);
                     } else {
-                        $this->db->like('mac_deklarasi.' . $item, $_POST['search']['value']);
+                        $this->db_mac->like('mac_deklarasi.' . $item, $_POST['search']['value']);
                     }
                 } else {
                     if ($item == 'name') {
-                        $this->db->or_like('tbl_data_user.' . $item, $_POST['search']['value']);
+                        $this->db_mac->or_like('tbl_data_user.' . $item, $_POST['search']['value']);
                     } else {
-                        $this->db->or_like('mac_deklarasi.' . $item, $_POST['search']['value']);
+                        $this->db_mac->or_like('mac_deklarasi.' . $item, $_POST['search']['value']);
                     }
                 }
 
                 if (count($this->column_search2) - 1 == $i)
-                    $this->db->group_end();
+                    $this->db_mac->group_end();
             }
             $i++;
         }
 
         if (isset($_POST['order'])) {
-            $this->db->order_by($this->column_order2[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+            $this->db_mac->order_by($this->column_order2[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
         } else if (isset($this->order2)) {
             $order = $this->order2;
-            $this->db->order_by(key($order), $order[key($order)]);
+            $this->db_mac->order_by(key($order), $order[key($order)]);
         }
     }
 
@@ -265,39 +268,39 @@ class M_mac_reimbust extends CI_Model
     {
         $this->_get_datatables_query2();
         if ($_POST['length'] != -1)
-            $this->db->limit($_POST['length'], $_POST['start']);
-        $query = $this->db->get();
+            $this->db_mac->limit($_POST['length'], $_POST['start']);
+        $query = $this->db_mac->get();
         return $query->result();
     }
 
     function count_filtered2()
     {
         $this->_get_datatables_query2();
-        $query = $this->db->get();
+        $query = $this->db_mac->get();
         return $query->num_rows();
     }
 
     public function count_all2()
     {
-        $this->db->select('mac_deklarasi.*, tbl_data_user.name');
-        $this->db->from($this->table3);
-        $this->db->join('tbl_data_user', 'tbl_data_user.id_user = mac_deklarasi.id_pengaju', 'left');
+        $this->db_mac->select('mac_deklarasi.*, tbl_data_user.name');
+        $this->db_mac->from($this->table3);
+        $this->db_mac->join('tbl_data_user', 'tbl_data_user.id_user = mac_deklarasi.id_pengaju', 'left');
         $id_user_logged_in = $this->session->userdata('id_user'); // Mengambil id_user dari sesi pengguna yang login
-        $this->db->where('id_pengaju', $id_user_logged_in);
+        $this->db_mac->where('id_pengaju', $id_user_logged_in);
 
-        return $this->db->count_all_results();
+        return $this->db_mac->count_all_results();
     }
 
     // Prepayment
     function _get_datatables_query3()
     {
-        $this->db->where('is_active', 1);
-        $this->db->select('mac_prepayment.*, tbl_data_user.name'); // Memilih kolom dari kedua tabel
-        $this->db->from($this->table4);
-        $this->db->join('tbl_data_user', 'tbl_data_user.id_user = mac_prepayment.id_user', 'left'); // JOIN dengan tabel tbl_user
+        $this->db_mac->where('is_active', 1);
+        $this->db_mac->select('mac_prepayment.*, tbl_data_user.name'); // Memilih kolom dari kedua tabel
+        $this->db_mac->from($this->table4);
+        $this->db_mac->join('tbl_data_user', 'tbl_data_user.id_user = mac_prepayment.id_user', 'left'); // JOIN dengan tabel tbl_user
         $id_user_logged_in = $this->session->userdata('id_user'); // Mengambil id_user dari sesi pengguna yang login
-        $this->db->where('mac_prepayment.id_user', $id_user_logged_in);
-        $this->db->where('mac_prepayment.status', 'approved');
+        $this->db_mac->where('mac_prepayment.id_user', $id_user_logged_in);
+        $this->db_mac->where('mac_prepayment.status', 'approved');
 
         $i = 0;
 
@@ -308,22 +311,22 @@ class M_mac_reimbust extends CI_Model
 
                 if ($i === 0) // looping awal
                 {
-                    $this->db->group_start();
+                    $this->db_mac->group_start();
                     if ($item == 'name') {
-                        $this->db->like('tbl_data_user.' . $item, $_POST['search']['value']);
+                        $this->db_mac->like('tbl_data_user.' . $item, $_POST['search']['value']);
                     } else {
-                        $this->db->like('mac_prepayment.' . $item, $_POST['search']['value']);
+                        $this->db_mac->like('mac_prepayment.' . $item, $_POST['search']['value']);
                     }
                 } else {
                     if ($item == 'name') {
-                        $this->db->or_like('tbl_data_user.' . $item, $_POST['search']['value']);
+                        $this->db_mac->or_like('tbl_data_user.' . $item, $_POST['search']['value']);
                     } else {
-                        $this->db->or_like('mac_prepayment.' . $item, $_POST['search']['value']);
+                        $this->db_mac->or_like('mac_prepayment.' . $item, $_POST['search']['value']);
                     }
                 }
 
                 if (count($this->column_search3) - 1 == $i) {
-                    $this->db->group_end();
+                    $this->db_mac->group_end();
                 }
             }
             $i++;
@@ -332,9 +335,9 @@ class M_mac_reimbust extends CI_Model
         // Tambahkan kondisi berdasarkan tab yang dipilih
         if (!empty($_POST['tab'])) {
             if ($_POST['tab'] == 'personal') {
-                $this->db->where('mac_prepayment.id_user', $this->session->userdata('id_user'));
+                $this->db_mac->where('mac_prepayment.id_user', $this->session->userdata('id_user'));
             } elseif ($_POST['tab'] == 'employee') {
-                $this->db->group_start()
+                $this->db_mac->group_start()
                     ->where('mac_prepayment.app_name =', "(SELECT name FROM tbl_data_user WHERE id_user = " . $this->session->userdata('id_user') . ")", FALSE)
                     ->where('mac_prepayment.id_user !=', $this->session->userdata('id_user'))
                     ->or_where('mac_prepayment.app2_name =', "(SELECT name FROM tbl_data_user WHERE id_user = " . $this->session->userdata('id_user') . ") && sw_prepayment.app_status = 'approved'", FALSE)
@@ -344,10 +347,10 @@ class M_mac_reimbust extends CI_Model
         }
 
         if (isset($_POST['order'])) {
-            $this->db->order_by($this->column_order3[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
+            $this->db_mac->order_by($this->column_order3[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
         } else if (isset($this->order3)) {
             $order = $this->order3;
-            $this->db->order_by(key($order), $order[key($order)]);
+            $this->db_mac->order_by(key($order), $order[key($order)]);
         }
     }
 
@@ -356,79 +359,79 @@ class M_mac_reimbust extends CI_Model
     {
         $this->_get_datatables_query3();
         if ($_POST['length'] != -1)
-            $this->db->limit($_POST['length'], $_POST['start']);
-        $query = $this->db->get();
+            $this->db_mac->limit($_POST['length'], $_POST['start']);
+        $query = $this->db_mac->get();
         return $query->result();
     }
 
     function count_filtered3()
     {
         $this->_get_datatables_query3();
-        $query = $this->db->get();
+        $query = $this->db_mac->get();
         return $query->num_rows();
     }
 
     public function count_all3()
     {
-        $this->db->select('mac_prepayment.*, tbl_data_user.name'); // Memilih kolom dari kedua tabel
-        $this->db->from($this->table4);
-        $this->db->join('tbl_data_user', 'tbl_data_user.id_user = mac_prepayment.id_user', 'left'); // JOIN dengan tabel tbl_user
+        $this->db_mac->select('mac_prepayment.*, tbl_data_user.name'); // Memilih kolom dari kedua tabel
+        $this->db_mac->from($this->table4);
+        $this->db_mac->join('tbl_data_user', 'tbl_data_user.id_user = mac_prepayment.id_user', 'left'); // JOIN dengan tabel tbl_user
         $id_user_logged_in = $this->session->userdata('id_user'); // Mengambil id_user dari sesi pengguna yang login
-        $this->db->where('mac_prepayment.id_user', $id_user_logged_in);
+        $this->db_mac->where('mac_prepayment.id_user', $id_user_logged_in);
 
-        return $this->db->count_all_results();
+        return $this->db_mac->count_all_results();
     }
 
     // GET BY ID TABLE REIMBUST MASTER
     public function get_by_id($id)
     {
-        $this->db->where($this->id, $id);
-        return $this->db->get($this->table)->row();
+        $this->db_mac->where($this->id, $id);
+        return $this->db_mac->get($this->table)->row();
     }
 
     // GET BY ID TABLE DETAIL REIMBUST TRANSAKSI
     public function get_by_id_detail($id)
     {
-        $this->db->where('reimbust_id', $id);
-        return $this->db->get($this->table2)->result_array();
+        $this->db_mac->where('reimbust_id', $id);
+        return $this->db_mac->get($this->table2)->result_array();
     }
 
     // UNTUK QUERY MENGAMBIL KODE UNTUK DIGENERATE DI CONTROLLER
     public function max_kode($date)
     {
         $formatted_date = date('ym', strtotime($date));
-        $this->db->select('kode_reimbust');
+        $this->db_mac->select('kode_reimbust');
         $where = 'id=(SELECT max(id) FROM mac_reimbust where SUBSTRING(kode_reimbust, 2, 4) = ' . $formatted_date . ')';
-        $this->db->where($where);
-        $query = $this->db->get('mac_reimbust');
+        $this->db_mac->where($where);
+        $query = $this->db_mac->get('mac_reimbust');
         return $query;
     }
 
     public function approval($id)
     {
-        $this->db->select('app_id, app2_id');
-        $this->db->from('tbl_data_user');
-        $this->db->where('id_user', $id);
-        $query = $this->db->get();
+        $this->db_mac->select('app_id, app2_id');
+        $this->db_mac->from('tbl_data_user');
+        $this->db_mac->where('id_user', $id);
+        $query = $this->db_mac->get();
         return $query->row();
     }
 
     public function save($data)
     {
-        $this->db->insert($this->table, $data);
-        return $this->db->insert_id();
+        $this->db_mac->insert($this->table, $data);
+        return $this->db_mac->insert_id();
     }
 
     public function save_detail($data)
     {
-        $this->db->insert_batch($this->table2, $data);
-        return $this->db->insert_id();
+        $this->db_mac->insert_batch($this->table2, $data);
+        return $this->db_mac->insert_id();
     }
 
     public function delete($id)
     {
         // Ambil data mac_reimbust_detail berdasarkan reimbust_id
-        $detail = $this->db->get_where('mac_reimbust_detail', ['reimbust_id' => $id])->result_array();
+        $detail = $this->db_mac->get_where('mac_reimbust_detail', ['reimbust_id' => $id])->result_array();
 
         // untuk menghapus file gambar
         if ($detail) {
@@ -451,26 +454,26 @@ class M_mac_reimbust extends CI_Model
             foreach ($detail as $deklarasi) {
                 $deklarasi = $deklarasi['deklarasi'];
 
-                $this->db->update('mac_deklarasi', ['is_active' => 1], ['kode_deklarasi' => $deklarasi]);
+                $this->db_mac->update('mac_deklarasi', ['is_active' => 1], ['kode_deklarasi' => $deklarasi]);
             }
         }
 
         // Ambil data mac_reimbust berdasarkan reimbust_id
-        $reimbust = $this->db->get_where('mac_reimbust', ['id' => $id])->row_array();
+        $reimbust = $this->db_mac->get_where('mac_reimbust', ['id' => $id])->row_array();
 
         // ambil data prepayment pada table reimbust
         $prepayment = $reimbust['kode_prepayment'];
 
         // update data pada kolom is active menjadi 1 di table prepayment
-        $this->db->update('mac_prepayment', ['is_active' => 1], ['kode_prepayment' => $prepayment]);
+        $this->db_mac->update('mac_prepayment', ['is_active' => 1], ['kode_prepayment' => $prepayment]);
 
         // delete data master reimbust
-        $this->db->where($this->id, $id);
-        $this->db->delete($this->table);
+        $this->db_mac->where($this->id, $id);
+        $this->db_mac->delete($this->table);
 
         // delete data detail teimbust
-        $this->db->where('reimbust_id', $id);
-        $this->db->delete('mac_reimbust_detail');
+        $this->db_mac->where('reimbust_id', $id);
+        $this->db_mac->delete('mac_reimbust_detail');
 
         echo json_encode(array("status" => TRUE));
     }
@@ -478,13 +481,13 @@ class M_mac_reimbust extends CI_Model
     // OPSI REKENING
     public function options($id)
     {
-        return $this->db->distinct()->select('no_rek')->where('id_user', $id)->from('mac_reimbust')->get();
+        return $this->db_mac->distinct()->select('no_rek')->where('id_user', $id)->from('mac_reimbust')->get();
     }
 
     // OPSI BARANG UNTUK SELECT2 PEMAKAIAN (SIFAT PELAPORAN = PELAPORAN)
     public function get_inventory_options()
     {
-        return $this->db->select('id, kode_produk, nama_produk')
+        return $this->db_mac->select('id, kode_produk, nama_produk')
             ->from('mac_inventory')
             ->where('is_active', 1)
             ->order_by('nama_produk', 'ASC')
