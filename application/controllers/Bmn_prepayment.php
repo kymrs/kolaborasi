@@ -8,7 +8,6 @@ class Bmn_prepayment extends CI_Controller
         parent::__construct();
         $this->load->model('backend/M_bmn_prepayment');
         $this->load->model('backend/M_notifikasi');
-        $this->M_login->getsecurity();
         date_default_timezone_set('Asia/Jakarta');
     }
 
@@ -34,7 +33,8 @@ class Bmn_prepayment extends CI_Controller
     }
 
     public function index()
-    {
+    {   
+        $this->M_login->getsecurity();
         $akses = $this->M_app->hak_akses($this->session->userdata('id_level'), $this->router->fetch_class());
         ($akses->view_level == 'N' ? redirect('auth') : '');
         $data['add'] = $akses->add_level;
@@ -142,7 +142,7 @@ class Bmn_prepayment extends CI_Controller
     // UNTUK MENAMPILKAN FORM READ
     public function read_form($id)
     {
-
+        $this->M_login->getsecurity();
         $data['id'] = $id;
         $data['user'] = $this->M_bmn_prepayment->get_by_id($id);
         $data['app_name'] = $this->db->select('name')
@@ -163,6 +163,8 @@ class Bmn_prepayment extends CI_Controller
     // UNTUK MENAMPILKAN FORM ADD
     public function add_form()
     {
+        $this->M_login->getsecurity();
+
         // INISIASI
         $data['id_user'] = $this->session->userdata('id_user');
         $data['id_pembuat'] = 0;
@@ -196,6 +198,7 @@ class Bmn_prepayment extends CI_Controller
     // UNTUK MENAMPILKAN FORM EDIT
     function edit_form($id)
     {
+        $this->M_login->getsecurity();
         // INISIASI
         $data['id_user'] = $this->session->userdata('id_user');
         $data['id_pembuat'] = $this->M_bmn_prepayment->get_by_id($id)->id_user;
@@ -645,6 +648,38 @@ class Bmn_prepayment extends CI_Controller
 
         // Output the PDF
         $pdf->Output('I', 'Prepayment_by_moment.pdf');
+    }
+
+    public function Api_payment()
+    {
+        // Validasi API Key
+        $api_key = $this->input->get_request_header('X-API-TOKEN');
+
+        $valid_api_key = '98w7$%O(W*&ERVWC*35neCA&*S';
+
+        if (empty($api_key) || !hash_equals($valid_api_key, $api_key)) {
+            return $this->output
+                ->set_content_type('application/json')
+                ->set_status_header(401)
+                ->set_output(json_encode([
+                    'status' => FALSE,
+                    'message' => 'Unauthorized'
+                ]));
+        }
+
+        // Hanya menerima POST
+        if ($this->input->method(TRUE) !== 'POST') {
+            return $this->output
+                ->set_content_type('application/json')
+                ->set_status_header(405)
+                ->set_output(json_encode([
+                    'status' => FALSE,
+                    'message' => 'Method not allowed'
+                ]));
+        }
+
+        // Jalankan method payment yang sudah ada
+        return $this->payment();
     }
 
     public function payment()

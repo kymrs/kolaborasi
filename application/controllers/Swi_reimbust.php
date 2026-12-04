@@ -857,7 +857,6 @@ class Swi_reimbust extends CI_Controller
 
     public function update()
     {   
-        $this->M_login->getsecurity();
         $this->load->library('upload');
 
         // CHECK APAKAH MENGINPUT YANG SUDAH ADA ATAU YANG BARU (REKENING)

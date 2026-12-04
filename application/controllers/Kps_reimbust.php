@@ -694,6 +694,7 @@ class Kps_reimbust extends CI_Controller
 
     public function add()
     {
+        $this->M_login->getsecurity();
         // INSERT KODE REIMBUST SAAT SUBMIT
         $date = $this->input->post('tgl_pengajuan');
         $kode = $this->M_kps_reimbust->max_kode($date)->row();

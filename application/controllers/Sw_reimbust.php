@@ -596,7 +596,6 @@ class Sw_reimbust extends CI_Controller
 
     function read_detail($id)
     {   
-        $this->M_login->getsecurity();
         $data = $this->M_sw_reimbust->get_by_id_detail($id);
         echo json_encode($data);
     }
@@ -807,7 +806,6 @@ class Sw_reimbust extends CI_Controller
 
     public function update()
     {
-        $this->M_login->getsecurity();
 
         $this->load->library('upload');
 

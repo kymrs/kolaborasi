@@ -624,6 +624,8 @@ class Pu_reimbust extends CI_Controller
 
     function edit_form($id)
     {
+        $this->M_login->getsecurity();
+
         // INISIASI
         $data['id_user'] = $this->session->userdata('id_user');
         $data['id_pembuat'] = $this->M_pu_reimbust->get_by_id($id)->id_user;
