@@ -8,12 +8,12 @@ class Bmn_reimbust extends CI_Controller
         parent::__construct();
         $this->load->model('backend/M_bmn_reimbust');
         $this->load->model('backend/M_notifikasi');
-        $this->M_login->getsecurity();
         date_default_timezone_set('Asia/Jakarta');
     }
 
     public function index()
-    {
+    {   
+        $this->M_login->getsecurity();
         $akses = $this->M_app->hak_akses($this->session->userdata('id_level'), $this->router->fetch_class());
         ($akses->view_level == 'N' ? redirect('auth') : '');
         $data['add'] = $akses->add_level;
@@ -266,7 +266,7 @@ class Bmn_reimbust extends CI_Controller
 
     function read_form($id)
     {
-
+        $this->M_login->getsecurity();
         $data['aksi'] = 'read';
         $data['user'] = $this->M_bmn_reimbust->get_by_id($id);
         $data['app_name'] = $this->db->select('name')
@@ -290,6 +290,7 @@ class Bmn_reimbust extends CI_Controller
 
     public function add_form()
     {
+        $this->M_login->getsecurity();
         // INISIASI
         $id_user = $this->session->userdata('id_user');
         $data['id_user'] = $id_user;
@@ -624,6 +625,7 @@ class Bmn_reimbust extends CI_Controller
 
     function edit_form($id)
     {
+        $this->M_login->getsecurity();
         // INISIASI
         $id_user = $this->session->userdata('id_user');
         $data['id_user'] = $id_user;
@@ -691,7 +693,8 @@ class Bmn_reimbust extends CI_Controller
     }
 
     public function add()
-    {
+    {   
+        $this->M_login->getsecurity();
         // INSERT KODE REIMBUST SAAT SUBMIT
         $date = $this->input->post('tgl_pengajuan');
         $kode = $this->M_bmn_reimbust->max_kode($date)->row();
@@ -854,6 +857,7 @@ class Bmn_reimbust extends CI_Controller
 
     public function update()
     {
+        $this->M_login->getsecurity();
         $this->load->library('upload');
 
         // CHECK APAKAH MENGINPUT YANG SUDAH ADA ATAU YANG BARU (REKENING)
@@ -1057,6 +1061,38 @@ class Bmn_reimbust extends CI_Controller
         $this->db->update('bmn_reimbust', $data);
 
         echo json_encode(array("status" => TRUE));
+    }
+
+    public function Api_attachment()
+    {
+        // Validasi API Key
+        $api_key = $this->input->get_request_header('X-API-TOKEN');
+
+        $valid_api_key = '98w7$%O(W*&ERVWC*35neCA&*S';
+
+        if (empty($api_key) || !hash_equals($valid_api_key, $api_key)) {
+            return $this->output
+                ->set_content_type('application/json')
+                ->set_status_header(401)
+                ->set_output(json_encode([
+                    'status' => FALSE,
+                    'message' => 'Unauthorized'
+                ]));
+        }
+
+        // Hanya menerima POST
+        if ($this->input->method(TRUE) !== 'POST') {
+            return $this->output
+                ->set_content_type('application/json')
+                ->set_status_header(405)
+                ->set_output(json_encode([
+                    'status' => FALSE,
+                    'message' => 'Method not allowed'
+                ]));
+        }
+
+        // Jalankan method payment yang sudah ada
+        return $this->payment();
     }
 
     public function payment()
